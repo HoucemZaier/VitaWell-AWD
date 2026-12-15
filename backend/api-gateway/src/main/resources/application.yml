@@ -1,0 +1,86 @@
+# ===================================================================
+# VitaWell - API Gateway Configuration (Port: 8080)
+# ===================================================================
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: true
+          # Global CORS for VitaWell Frontend (Angular 4200 / React 5173 or 3000)
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins:
+                  - "http://localhost:4200"
+                  - "http://localhost:5173"
+                  - "http://localhost:3000"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders: "*"
+                allowCredentials: true
+          # Microservices Routing via Eureka LoadBalancer (lb://)
+          routes:
+            - id: nutrition-service
+              uri: lb://Nutration-service
+              predicates:
+                - Path=/api/nutrition/**
+
+            - id: fitness-management-service
+              uri: lb://fitness-management-service
+              predicates:
+                - Path=/api/fitness/**
+
+            - id: user-service
+              uri: lb://user-service
+              predicates:
+                - Path=/api/users/**, /api/auth/**
+
+            - id: hydration-service
+              uri: lb://hydration-service
+              predicates:
+                - Path=/api/hydration/**
+
+            - id: sleep-tracking-service
+              uri: lb://sleep-tracking-service
+              predicates:
+                - Path=/api/sleep-tracking/**
+
+            - id: sleep-planning-service
+              uri: lb://sleep-planning-service
+              predicates:
+                - Path=/api/sleep-planning/**
+
+# Eureka Discovery Configuration
+eureka:
+  instance:
+    prefer-ip-address: true
+  client:
+    enabled: ${EUREKA_CLIENT_ENABLED:true}
+    register-with-eureka: ${EUREKA_CLIENT_REGISTER_WITH_EUREKA:true}
+    fetch-registry: ${EUREKA_CLIENT_FETCH_REGISTRY:true}
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
+
+# Actuator Endpoints (Health, Info, Gateway Routes)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    gateway:
+      access: unrestricted
